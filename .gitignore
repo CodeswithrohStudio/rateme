@@ -1,0 +1,6 @@
+frontend/.next/
+frontend/node_modules/
+contracts/target/
+.env.local
+.claude/
+.DS_Store

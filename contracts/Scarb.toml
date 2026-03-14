@@ -1,0 +1,11 @@
+[package]
+name = "rate_me"
+version = "0.1.0"
+edition = "2024_07"
+
+[[target.starknet-contract]]
+sierra = true
+casm = true
+
+[dependencies]
+starknet = ">=2.8.2"
