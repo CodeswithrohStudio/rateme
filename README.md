@@ -3,7 +3,7 @@
 > A financially-staked anonymous friend rating app on Starknet.
 > Built with **StarkZap** for the StarkZap Blitz Hackathon.
 
-## The Pitch
+## The Problem Statement
 
 Every anonymous rating app (NGL, Gas, Tellonym) breaks because ratings are consequence-free — raters troll or fake-nice, creators are delusional. **RateMe** introduces STRK stakes: honest rating is the only optimal strategy because outliers lose money.
 
@@ -103,14 +103,3 @@ NEXT_PUBLIC_STRK_ADDRESS=0x04718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab0720185
 NEXT_PUBLIC_RPC_URL=https://starknet-sepolia.public.blastapi.io/rpc/v0_7
 NEXT_PUBLIC_APP_URL=https://your-app.vercel.app
 ```
-
-## The Demo Play (60 seconds)
-
-1. Open `/create` on stage
-2. Pick **Rizz** → self-score **8/10** → stake **5 STRK** → create
-3. Hand the judge the poll link
-4. Judge connects wallet, rates (stakes 1 STRK)
-5. Close the poll → result drops
-6. **Gap: 4 → DELUSIONAL 🤡** = funniest outcome = you win the room
-
-The meme card is designed to be screenshotted and posted to Instagram Stories.
