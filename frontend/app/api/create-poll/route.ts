@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { PrivyClient } from '@privy-io/server-auth';
-import { getWallet } from '@/lib/server/wallet';
+import { fundWalletIfNeeded, getWallet } from '@/lib/server/wallet';
 import { Amount, sepoliaTokens, fromAddress } from 'starkzap';
 
 const privy = new PrivyClient(
@@ -24,24 +24,34 @@ export async function POST(req: NextRequest) {
     const { userId } = await privy.verifyAuthToken(token);
     const { categoryFelt, selfScore, stakeStrk } = await req.json();
 
-    const wallet = await getWallet(userId);
+    let wallet = await getWallet(userId, { deploy: 'never' });
     const stakeWei = BigInt(Math.round(parseFloat(stakeStrk) * 1e18));
     const stakeAmount = Amount.parse(stakeStrk, STRK_TOKEN);
     const stakeU256 = toU256Calldata(stakeWei);
+    const minBalanceWei = stakeWei + BigInt('1000000000000000000');
 
-    const tx = await wallet
-      .tx()
-      .approve(STRK_TOKEN, fromAddress(CONTRACT_ADDRESS), stakeAmount)
-      .add({
-        contractAddress: CONTRACT_ADDRESS,
-        entrypoint: 'create_poll',
-        calldata: [categoryFelt, selfScore.toString(), ...stakeU256],
-      })
-      .send({ feeMode: 'sponsored' });
+    const funding = await fundWalletIfNeeded(wallet.address, minBalanceWei);
+    if (funding.funded) {
+      console.log('create-poll funded wallet', wallet.address, funding);
+    }
+    wallet = await getWallet(userId, { deploy: 'if_needed', feeMode: 'user_pays' });
+
+    const buildTx = () =>
+      wallet
+        .tx()
+        .approve(STRK_TOKEN, fromAddress(CONTRACT_ADDRESS), stakeAmount)
+        .add({
+          contractAddress: CONTRACT_ADDRESS,
+          entrypoint: 'create_poll',
+          calldata: [categoryFelt, selfScore.toString(), ...stakeU256],
+        });
+
+    const tx = await buildTx().send();
 
     await tx.wait();
     return NextResponse.json({ hash: tx.hash });
   } catch (e: any) {
+    console.error('create-poll route failed', e);
     return NextResponse.json({ error: e?.message || 'Transaction failed' }, { status: 500 });
   }
 }

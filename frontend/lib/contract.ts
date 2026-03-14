@@ -3,9 +3,7 @@ import type { Poll, PollResult, CategoryId } from './types';
 import { CATEGORIES } from './types';
 
 const PROVIDER = new RpcProvider({
-  nodeUrl:
-    process.env.NEXT_PUBLIC_RPC_URL ||
-    'https://starknet-sepolia.public.blastapi.io/rpc/v0_7',
+  nodeUrl: process.env.NEXT_PUBLIC_RPC_URL!,
 });
 
 const CONTRACT_ADDRESS = process.env.NEXT_PUBLIC_CONTRACT_ADDRESS!;

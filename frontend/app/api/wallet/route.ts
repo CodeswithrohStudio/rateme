@@ -14,16 +14,19 @@ export async function GET(req: NextRequest) {
 
   try {
     const { userId } = await privy.verifyAuthToken(token);
-    const wallet = await getWallet(userId);
+    const wallet = await getWallet(userId, { deploy: 'never' });
 
     let balance = '0 STRK';
     try {
       const bal = await wallet.balanceOf(sepoliaTokens.STRK);
       balance = bal.toFormatted();
-    } catch {}
+    } catch (error) {
+      console.error('wallet balance lookup failed', error);
+    }
 
     return NextResponse.json({ address: wallet.address, balance });
   } catch (e: any) {
+    console.error('wallet route failed', e);
     return NextResponse.json({ error: e?.message || 'Failed' }, { status: 500 });
   }
 }

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { PrivyClient } from '@privy-io/server-auth';
-import { getWallet } from '@/lib/server/wallet';
+import { fundWalletIfNeeded, getWallet } from '@/lib/server/wallet';
 import { Amount, sepoliaTokens, fromAddress } from 'starkzap';
 
 const privy = new PrivyClient(
@@ -24,23 +24,33 @@ export async function POST(req: NextRequest) {
     const { userId } = await privy.verifyAuthToken(token);
     const { pollId, score } = await req.json();
 
-    const wallet = await getWallet(userId);
+    let wallet = await getWallet(userId, { deploy: 'never' });
     const raterStake = Amount.parse('1', STRK_TOKEN);
     const pollIdU256 = toU256Calldata(BigInt(pollId));
+    const minBalanceWei = BigInt('2000000000000000000');
 
-    const tx = await wallet
-      .tx()
-      .approve(STRK_TOKEN, fromAddress(CONTRACT_ADDRESS), raterStake)
-      .add({
-        contractAddress: CONTRACT_ADDRESS,
-        entrypoint: 'submit_rating',
-        calldata: [...pollIdU256, score.toString()],
-      })
-      .send({ feeMode: 'sponsored' });
+    const funding = await fundWalletIfNeeded(wallet.address, minBalanceWei);
+    if (funding.funded) {
+      console.log('submit-rating funded wallet', wallet.address, funding);
+    }
+    wallet = await getWallet(userId, { deploy: 'if_needed', feeMode: 'user_pays' });
+
+    const buildTx = () =>
+      wallet
+        .tx()
+        .approve(STRK_TOKEN, fromAddress(CONTRACT_ADDRESS), raterStake)
+        .add({
+          contractAddress: CONTRACT_ADDRESS,
+          entrypoint: 'submit_rating',
+          calldata: [...pollIdU256, score.toString()],
+        });
+
+    const tx = await buildTx().send();
 
     await tx.wait();
     return NextResponse.json({ hash: tx.hash });
   } catch (e: any) {
+    console.error('submit-rating route failed', e);
     return NextResponse.json({ error: e?.message || 'Transaction failed' }, { status: 500 });
   }
 }
